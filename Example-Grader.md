@@ -121,7 +121,7 @@ fn main() {
 
 There's a lot of code there, so let's go through it.
 
-First, we pulled in the `lab_grader` and used some of the items in it. In Rust, dependencies must be declared in your `Cargo.toml` like we did earlier, then declare it in `main.rs` with `extern crate`. Then we're free to use any items within it.
+First, we pulled in the `lab_grader` and used some of the items in it. In Rust, dependencies must be declared in your `Cargo.toml` like we did earlier, then declared in `main.rs` with `extern crate`. Then we're free to use any items within it.
 
 Within our `main` function, we defined a `Submission`. We built this submission from some data constructed with the `data!` macro. This just makes a key/value pair dataset (dictionary for Python people, associative array, etc. In Rust it's called a `HashMap`). In this data, we added some keys for data we think we'll need later.
 

@@ -19,6 +19,8 @@ First we need to create a project with `cargo create [project-name]`. In `Cargo.
 lab_grader = "0.7" # or higher version, if available
 ```
 
+You can run your grader with `cargo run`. The first time you run, it'll need to compile all your dependencies which may take a while depending on your system. Subsequent runs will only compile the code that has changed. It's a good idea to run your code periodically to make sure it compiles and you don't have errors. You may get warnings about unused code or similar along the way, that's fine until we get to the end.
+
 ## Defining Criteria
 Next, we need to define our criteria. To do this, we'll create a `batch.yml` file. I would recommend placing this in a `criteria/` directory, but you can put it anywhere. You can also name it anything. Here's what our project directory looks like now:
 ```
@@ -146,11 +148,117 @@ Inside the `Box`, we put our function name. Notice that the function is not call
 
 **From now on**, we're going to attach all of our test functions to the appropriate criterion in the same way, which I may not show in this guide.
 
-### Grading
-After we attached our test function to the right criterion, we can go ahead and grade the submission as a test. Remember that the other 3 criteria don't have tests yet, because we haven't written them. They'll fail by default. But that's ok, let's just see if the one we did write works.
+## Grading
+After we attached our test function to the right criterion, we can go ahead and grade the submission against the test. Remember that the other 3 criteria don't have tests yet, because we haven't written them. They'll fail by default. But that's ok, let's just see if the one we did write works.
 
-We'll call `sub.grade_against(&mut batch.criteria);`, which grades the submission against the criteria. This runs *all* the criteria, passing into them the data that we attached to the submission earlier.
+We'll call `sub.grade_against(&mut batch.criteria)`, which grades the submission against the criteria. This runs *all* the criteria, passing into them the data that we attached to the submission earlier.
 
-After that, we just printed the criterion.
+After that, we just printed the criteria.
 
 So now we've defined a test that actually tests something, attached it to the appropriate criterion, then graded our submission and printed the criteria. Go ahead and run the program with `cargo run` and see what happens.
+
+You most likely have git installed, in which case this should pass.
+
+*Note:* I'm running on a unix-based system. If you're on windows this will probably fail. I'm working on a cross-platform command runner that will solve this, otherwise it's an additional ~5 lines of code.
+
+## Repeating the Process
+Now we're going to repeat the same process above for the remaining 3 criteria: write a test, then attach it. I'm going to write some code for the remaining 3 tests and put the entire `main.rs` file here so you can read through it. Try to read through each function and see what it's doing.
+
+***
+
+```rust
+extern crate lab_grader;
+
+use std::process::Command;
+use lab_grader::*;
+
+
+// Naming the data parameter "_" because we don't need it in this case
+fn confirm_git_installed(_: &TestData) -> bool {
+    let out = Command::new("sh")
+        .arg("-c")
+        .arg("git --version")
+        .output()
+        .expect("Couldn't run subcommand");
+
+    out.stdout.len() > 0
+}
+
+fn confirm_git_init(_: &TestData) -> bool {
+    // This is a filesystem helper that this crate provides
+    // also works on directories
+    helpers::fs::file_exists(".git/")
+}
+
+fn confirm_enough_commits(_: &TestData) -> bool {
+    // Run the git command to list commit count
+    let out = Command::new("sh")
+        .arg("-c")
+        .arg("git rev-list --all --count")
+        .output()
+        .expect("Couldn't run subcommand");
+
+    // If the command returns something
+    if let Ok(string) = String::from_utf8(out.stdout) {
+        // And if we could parse a number from it
+        if let Ok(num) = string.trim().parse::<u64>() {
+            return num > 2;
+        }
+    }
+
+    false
+}
+
+// We do need the data this time
+fn confirm_repo_pushed(data: &TestData) -> bool {
+    // Format the url to check
+    let url = format!("https://github.com/{}/{}/", data["github_username"], data["repo"]);
+    // Another helper function
+    web::site_responds(&url)
+}
+
+fn main() {
+    let mut sub = Submission::from_data(data! {
+        "name" => prompt!("Name: ", String),
+        "id" => prompt!("ID: ", String),
+        "github_username" => prompt!("Github username: ", String),
+        "repo" => prompt!("Repository name: ", String)
+    });
+
+    let mut batch = match yaml!("criteria/github.yml") {
+        Ok(text) => Batch::from_yaml(text),
+        Err(_) => panic!("Something went wrong! Couldn't read yaml data and build a batch")
+    };
+
+    batch.attach("git-installed", Box::new(confirm_git_installed));
+    batch.attach("git-init", Box::new(confirm_git_init));
+    batch.attach("commits", Box::new(confirm_enough_commits));
+    batch.attach("pushed", Box::new(confirm_repo_pushed));
+
+    sub.grade_against(&mut batch.criteria);
+    println!("{}", batch.criteria);
+
+    // let url = format!("http://myurl.whatever/submit");
+    // if web::post_json(&url, &sub).is_ok() {
+    //     println!("Submission sent and recieved!");
+    // } else {
+    //     println!("Submission could not be sent.");
+    // }
+}
+```
+
+***
+
+I added 3 more tests and attached them where they belong. As you can see, each test is pretty simple. A lot of the time, there's a helper to do exactly what you want. I like to try to keep criterion very small. It's better for the student, as they will have a better idea of what's wrong and how to fix it.
+
+At the end I added something important, but left it commented out. This creates a `url` string, then POSTs the submission to that url. There's a web server built into this library that is made to accept this request. See the [submission server example](https://github.com/llamicron/lab_grader/blob/master/examples/submission_server.rs) on github for an example. It's one line of code.
+
+### One last important thing
+When you're running your program, you're compiling in `debug` mode. When doing this, the grader reads the yaml data from the filesystem. However, when distributing the compiled executable to your users, you don't want to have to send that file with it. You probably want to keep it secret as well. If you compile for `release` instead, it will embed the yaml file into the executable. The executable is machine code, so it won't be able to be retrieved. Also, the `release` executable is *significantly* smaller than the debug executable, which is good when you want to send it to your users.
+
+The bottom line is, compile with `cargo build --release` and get the executable from `target/release/[your_grader]` when distributing. 
+
+## Wrapping up
+Take a look at the [`examples/`](https://github.com/llamicron/lab_grader/tree/master/examples) directory on Github for more in depth example, including an example of the submission server. If you clone the repository, you can run each example with `cargo run --example [example name]`.
+
+You can read more about this project here on the Github wiki, and read more [detailed documentation](https://docs.rs/lab_grader/) on docs.rs.

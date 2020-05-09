@@ -168,26 +168,6 @@ Inside the `Box`, we put our function name. Notice that the function is not call
 
 Anytime we write a new function to test a criterion, we need to attach it like we did with this one.
 
-# Grading
-After we attached our test function to the right criterion, we can go ahead and grade the submission against the test. Remember that the other 3 criteria don't have tests yet, because we haven't written them. They'll fail by default. But that's ok, let's just see if the one we did write works.
-
-We'll call `sub.grade_against(&mut batch.criteria)`, which grades the submission against the criteria. This runs *all* the criteria, passing into them the data that we attached to the submission earlier.
-
-After that, we just print the batch. When we graded, for every criterion that passed, it added it's worth to the submissions `grade` field.
-
-So now we've:
-1. defined a test that actually tests something
-2. attached it to the appropriate criterion
-3. graded our submission and printed the batch
-
-Go ahead and run the program with `cargo run` and see what happens.
-
-***
-
-You most likely have git installed, in which case this should pass.
-
-> *Note:* I'm running on a unix-based system. If you're on windows this will probably fail. I'm working on a cross-platform command runner that will solve this, otherwise it's an additional ~5 lines of code.
-
 # Repeating the Process
 
 Now we're going to repeat the same process above for the remaining 3 criteria: write a test, then attach it. I'm going to write some code for the remaining 3 tests and put the entire `main.rs` file here so you can read through it. Try to read through each function and see what it's doing.
@@ -269,16 +249,6 @@ fn main() {
     batch.attach("git-init", Box::new(confirm_git_init));
     batch.attach("commits", Box::new(confirm_enough_commits));
     batch.attach("pushed", Box::new(confirm_repo_pushed));
-
-    sub.grade_against(&mut batch.criteria);
-    println!("{}", batch);
-
-    // let url = format!("http://myurl.whatever/submit");
-    // if web::post_json(&url, &sub).is_ok() {
-    //     println!("Submission sent and recieved!");
-    // } else {
-    //     println!("Submission could not be sent.");
-    // }
 }
 ```
 
@@ -286,7 +256,40 @@ fn main() {
 
 I added 3 more tests and attached them where they belong. As you can see, each test is pretty simple. A lot of the time, there's a helper to do exactly what you want. I like to try to keep criterion very small. It's better for the student, as they will have a better idea of what's wrong and how to fix it.
 
-At the end I added something important, but left it commented out. This creates a `url` string, then POSTs the submission to that url. There's a web server built into this library that is made to accept this request. See the [submission server example](https://github.com/llamicron/lab_grader/blob/master/examples/submission_server.rs) on github for an example. It's one line of code.
+
+# Grading
+After we write the remaining tests, it's time to grade. To grade the submission against the criteria, we'll add the following lines just after the section where we attached our functions
+```rust
+// Grade the submission against the batch's criteria
+sub.grade_against(&mut batch.criteria);
+// Print the batch
+println!("{}", batch);
+```
+
+
+This runs *all* the criteria tests, passing into them the data that we attached to the submission earlier. For every criterion that passed, it added it's worth to the submissions `grade` field.
+
+
+Go ahead and run the program with `cargo run` and see what happens. If you don't get any compiling errors, enter the information it asks for. Here's what I see...
+
+![Grading output](https://i.imgur.com/Ifdl0Cc.png)
+
+
+> *Note:* I'm running on a unix-based system. If you're on windows, the "git installed" criterion will probably fail. I'm working on a cross-platform command runner that will solve this, otherwise it's an additional ~5 lines of code.
+
+# Submitting
+Once we grade, we can submit the submission. We can submit with a helper function from the `web` module.
+```rust
+let url = format!("http://0.0.0.0:8080/submit");
+if web::post_json(&url, &sub).is_ok() {
+  println!("Submission sent and recieved!");
+} else {
+  println!("Submission could not be sent.");
+}
+```
+
+This will post the submission in JSON format to the url you provide. This is intended to be used with the "submission server", which is built into this library. I won't go over how to run the server here, but it's pretty easy. It's only one line of code, but we'd have to go through command line arguments and this guide is already long enough. There's an [example submission server](https://github.com/llamicron/lab_grader/blob/master/examples/submission_server.rs) on Github.
+
 
 ## One last important thing
 When you're running your program, you're compiling in `debug` mode. When doing this, the grader reads the yaml data from the filesystem. However, when distributing the compiled executable to your users, you don't want to have to send that file with it. You probably want to keep it secret as well. If you compile for `release` instead, it will embed the yaml file into the executable. The executable is machine code, so it won't be able to be retrieved. Also, the `release` executable is *significantly* smaller than the debug executable, which is good when you want to send it to your users.
@@ -296,4 +299,5 @@ The bottom line is, compile with `cargo build --release` and get the executable 
 # Wrapping up
 Take a look at the [`examples/`](https://github.com/llamicron/lab_grader/tree/master/examples) directory on Github for more in depth example, including an example of the submission server. If you clone the repository, you can run each example with `cargo run --example [example name]`.
 
-You can read more about this project here on the Github wiki, and read more ****[detailed documentation](https://docs.rs/lab_grader/) on docs.rs.
+You can read more about this project here on the Github wiki, and read more [detailed documentation](https://docs.rs/lab_grader/) on docs.rs.
+

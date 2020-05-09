@@ -21,6 +21,8 @@ If a term is formatted `like this`, that means it's represented in code as a str
 
 * `Criteria` - A collection of `Criterion`s. It's pretty much just a bundle that makes it much easier to manage many criteria. I wouldn't recommend interacting with individual `Criterion`s on their own.
 
+* `Batch` - a batch is basically just a wrapper around a `Criteria`, which itself is a list of `Criterion`s. This is the highest level of abstraction. You may want to run your tests in phases, or batches. Each `yaml` file that you define later on is a single batch. 1 `yaml` file = 1 `Batch`.
+
 * Submission Server - just a web server that accepts `Submission`s as json data, then writes them to a file. You can start this server in one function call, all you need is a machine to run it on.
 
 * `Submission` - This is a bundle of data that represents the results of grading the criteria. The data it carries is defined by you. It is sent back to the submission server (that you run). A `Submission` is graded "against" a set of `Criteria`. *Any* data that you need in *any* criterion should be in here.

@@ -147,8 +147,8 @@ fn main() {
 
     // This grades the submission against all the criteria
     sub.grade_against(&mut batch.criteria);
-    // Then prints every criteria
-    println!("{}", batch.criteria);
+    // This prints the batch, including each criteria
+    println!("{}", batch);
 }
 ```
 
@@ -173,12 +173,12 @@ After we attached our test function to the right criterion, we can go ahead and 
 
 We'll call `sub.grade_against(&mut batch.criteria)`, which grades the submission against the criteria. This runs *all* the criteria, passing into them the data that we attached to the submission earlier.
 
-After that, we just print the criteria. When we graded, for every criterion that passed, it added it's worth to the submissions `grade` field.
+After that, we just print the batch. When we graded, for every criterion that passed, it added it's worth to the submissions `grade` field.
 
 So now we've:
 1. defined a test that actually tests something
 2. attached it to the appropriate criterion
-3. graded our submission and printed the criteria
+3. graded our submission and printed the batch
 
 Go ahead and run the program with `cargo run` and see what happens.
 
@@ -271,7 +271,7 @@ fn main() {
     batch.attach("pushed", Box::new(confirm_repo_pushed));
 
     sub.grade_against(&mut batch.criteria);
-    println!("{}", batch.criteria);
+    println!("{}", batch);
 
     // let url = format!("http://myurl.whatever/submit");
     // if web::post_json(&url, &sub).is_ok() {
@@ -296,4 +296,4 @@ The bottom line is, compile with `cargo build --release` and get the executable 
 # Wrapping up
 Take a look at the [`examples/`](https://github.com/llamicron/lab_grader/tree/master/examples) directory on Github for more in depth example, including an example of the submission server. If you clone the repository, you can run each example with `cargo run --example [example name]`.
 
-You can read more about this project here on the Github wiki, and read more [detailed documentation](https://docs.rs/lab_grader/) on docs.rs.
+You can read more about this project here on the Github wiki, and read more ****[detailed documentation](https://docs.rs/lab_grader/) on docs.rs.

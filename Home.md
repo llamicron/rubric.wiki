@@ -37,14 +37,14 @@ As I said in the "Use Case" section, this was originally intended to grade TCMG 
 
 ## Process
 The general process for writing a grader is this
-1. Define your `Criteria` - this is done mostly in a `yaml` file, then partially from within rust. You'll write all the details about your criteria in a `yaml` file, then you'll write the test (a function) of each criterion from within your Rust program.
+1. Define your `Criteria` - You'll write all the details about each criteria in `yaml`; things like name and description, point value, etc.
 
-1. Build your `Criteria` - from within Rust, you'll load your `yaml` data into a `Criteria` bundle, then "attach" each criterion's test that you wrote above onto the criterion. This is where the Rust functions and the criteria definitions from the yaml data meet to form a full criteria list.
+2. Build your `Criteria` - from within Rust, you'll load your `yaml` data into a `Batch`, then write a function for each criterion. You'll then "attach" each test where it belongs.
 
-1. Define a `Submission` - any data that would be needed inside any criterion is stored here, and all of this data is sent back to the submission server. That's why it's called a submission. Example of the data you might want are: users (students) name and ID, IP address of the client, various system information about the client, timestamp, etc.
+3. Define a `Submission` - any data that would be needed inside any criterion is stored here, and all of this data is sent back to the submission server. That's why it's called a submission. Example of the data you might want are: users (students) name and ID, IP address of the client, various system information about the client, timestamp, etc.
 
-1. Grade the `Submission` against the `Criteria` - this is done with one function call
+4. Grade the `Submission` against the `Criteria` - this is done with one function call
 
-1. Submit the `Submission` - this is done by POSTing the data (with the web helper module). Again, one function call.
+5. Submit the `Submission` - this is done by POSTing the data (with the web helper module). Again, one function call.
 
-All of that might seem intensive, but it's pretty easy once you do it. 
+All of that might seem intensive, but it's pretty easy once you do it.

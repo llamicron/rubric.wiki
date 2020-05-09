@@ -36,6 +36,7 @@ desc: Here's our first (and only) batch
 
 criteria:
   "Git installed":
+    # this should be unique
     stub: git-installed
     worth: 25
     desc: Git should be installed and accessible
@@ -66,35 +67,38 @@ Then we're going to define a submission and build our criteria from our yaml fil
 
 `main.rs`
 ```rust
-// Pull in the lab_grader crate
 extern crate lab_grader;
 
-// This brings a lot of structs and method into scope from the crate
-// We'll use them all soon
 use lab_grader::*;
 
 fn main() {
-    // Make a new, mutable submission from a set of data
-    // The data! macro builds a data set
-    // the prompt! macro asks for user input
     let mut sub = Submission::from_data(data! {
-        // Ask the use for their name, ensure it's a String
         "name" => prompt!("Name: ", String),
-        // Ask them for their ID
         "id" => prompt!("ID: ", String),
-        // Ask for their Github username
-        // We'll need it later
         "github_username" => prompt!("Github username: ", String),
-        // Ask for their repository name
         "repo" => prompt!("Repository name: ", String)
     });
 
-    // Make a mutable batch
     let mut batch = match yaml!("criteria/batch.yml") {
-        // If everything is ok, make a batch
         Ok(text) => Batch::from_yaml(text),
-        // Otherwise something went wrong, crash
         Err(_) => panic!("Something went wrong! Couldn't read yaml data and build a batch")
     };
 }
 ``` 
+
+There's a lot of code there, so let's go through it. First, we pulled in the `lab_grader` crate in the first few lines. Within our `main` function, we defined a `Submission`. We built this submission from some data constructed with the `data!` macro. This just makes a key/value pair dataset (dictionary for Python people, associative array, etc. In Rust it's called a `HashMap`). In this data, we added some keys for data we think we'll need later.
+
+All the values of the data in this case call `prompt!`, which asks the user for input from the terminal. You don't have to do this, you can put whatever you want in the data. `prompt!` is just an easy way to get data from your user. 
+
+Now we have a submission, and attached to it is a data structure that holds the data we want. Later on, *all* of our criteria will have access to all of this data.
+
+After that, we used `yaml!` to read in text from the `batch.yml` file we made a minute ago. We're using a [`match`](https://doc.rust-lang.org/stable/rust-by-example/flow_control/match.html) block, which is a Rust feature I won't go over here. It just deals with errors; if we were able to read from the file and build a `Batch`, return the batch. Otherwise, just crash.
+
+Now we have a submission with data, and a batch of criteria. There's just a few more steps to go.
+
+## Write the Tests
+At this point, we have a `Batch` that contains 4 criteria, the 4 that we wrote in `yaml`. But these criteria don't have an attached *test*. A criterions test is simply a function that returns true or false if the criterion passed or not. We need to write a function for each of our criteria, then attach them to the right criterion.
+
+Let's do one at a time. Outside `main()`, I'm going to write a function that will check our first criterion, which checks if Git is installed.
+
+More coming soon...

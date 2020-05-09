@@ -4,7 +4,7 @@ Also, this assumes you're a little familiar with Rust and have it installed, and
 
 ***
 
-## Scenario
+# Scenario
 Let's say we're grading a lab where the students need to:
 1. install Git
 1. make a repository and initialize Git
@@ -13,7 +13,7 @@ Let's say we're grading a lab where the students need to:
 
 We want to check each of these steps and verify that they were actually performed, then assign a grade to the student and submit back to our server for us to verify. Let's say each step is worth 25 points, for a total of 100.
 
-## Setup
+# Setup
 First we need to create a project with `cargo create [project-name]`. In `Cargo.toml`, add the `lab_grader` dependency.
 ```toml
 [dependencies]
@@ -22,7 +22,7 @@ lab_grader = "0.7" # or higher version, if available
 
 You can run your grader with `cargo run`. The first time you run, it'll need to compile all your dependencies which may take a while depending on your system. Subsequent runs will only compile the code that has changed. It's a good idea to run your code periodically to make sure it compiles and you don't have errors. You may get warnings about unused code or similar along the way, that's fine until we get to the end.
 
-## Defining Criteria
+# Defining Criteria
 Next, we need to define our criteria. To do this, we'll create a `batch.yml` file. I would recommend placing this in a `criteria/` directory, but you can put it anywhere. You can also name it anything. Here's what our project directory looks like now:
 ```
 .
@@ -67,7 +67,7 @@ criteria:
 Now we have our criteria, we can dive into Rust and make everything work.
 
 
-## Building the Submission and Criteria
+# Building the Submission and Criteria
 In the `main.rs` file that `cargo` creates for us, we need to put some important things to make sure the `lab_grader` library (called a "crate") is available. We already added it as a dependency in `Cargo.toml`.
 
 Then we're going to define a submission and build our criteria from our yaml file.
@@ -111,7 +111,7 @@ Finally, we used `yaml!` to read in text from the `batch.yml` file we made a min
 
 Now we have a submission with data, and a batch of criteria. There's just a few more steps to go.
 
-## Write the Tests
+# Write the Tests
 At this point, we have a `Batch` that contains 4 criteria, the 4 that we wrote in `batch.yml`. But these criteria don't have an attached *test*. A criterion's test is simply a function that returns true or false if the criterion passed or not.
 
 We're going to write a function dedicated to each of our criteria, then "attach" them where they belong.
@@ -152,14 +152,14 @@ fn main() {
 }
 ```
 
-### Writing the Function
+## Writing the Function
 We just did a few things here. First we added an import at the top for the `std::process::Command` struct that allows us to run a command as if we were at the command line. It's really useful and you should [read about it](https://doc.rust-lang.org/std/process/struct.Command.html).
 
 Then we added a function that serves as a test for one of our criteria. This test runs the command `git --version`, then just returns true if `stdout` has any content (if git wasn't installed, it would print an error to `stderr`, not `stdout`).
 
 Notice that this test takes in a parameter of type `&TestData`, **but** it names it `_`, meaning we're not going to use it. It also returns a boolean. Every test function must have this signature. Even though we're not using the `&TestData` parameter, we need to accept it. This way, every criterion's test behaves in a predictable way. Also, this `&TestData` is the very same data we made and attached to the submission. Any of that data is accessible from within the function we wrote. We'll use some later.
 
-### Attaching the Test
+## Attaching the Test
 The last thing we did is very important. We need to connect the dots between the function we wrote and the criteria we defined in `batch.yml`. To do this we call `batch.attach()` (after the code to define the batch and submission). `attach` takes 2 parameters:
 1. a `stub` string, which is the unique `stub` we gave each criterion. That's why these have to be unique.
 2. a function, wrapped in a `Box`. A `Box` is a special Rust type, and in this case it just allows us to bundle up our function and pass it around.
@@ -168,7 +168,7 @@ Inside the `Box`, we put our function name. Notice that the function is not call
 
 Anytime we write a new function to test a criterion, we need to attach it like we did with this one.
 
-### Grading
+# Grading
 After we attached our test function to the right criterion, we can go ahead and grade the submission against the test. Remember that the other 3 criteria don't have tests yet, because we haven't written them. They'll fail by default. But that's ok, let's just see if the one we did write works.
 
 We'll call `sub.grade_against(&mut batch.criteria)`, which grades the submission against the criteria. This runs *all* the criteria, passing into them the data that we attached to the submission earlier.
@@ -188,7 +188,7 @@ You most likely have git installed, in which case this should pass.
 
 > *Note:* I'm running on a unix-based system. If you're on windows this will probably fail. I'm working on a cross-platform command runner that will solve this, otherwise it's an additional ~5 lines of code.
 
-## Repeating the Process
+# Repeating the Process
 
 Now we're going to repeat the same process above for the remaining 3 criteria: write a test, then attach it. I'm going to write some code for the remaining 3 tests and put the entire `main.rs` file here so you can read through it. Try to read through each function and see what it's doing.
 
@@ -288,12 +288,12 @@ I added 3 more tests and attached them where they belong. As you can see, each t
 
 At the end I added something important, but left it commented out. This creates a `url` string, then POSTs the submission to that url. There's a web server built into this library that is made to accept this request. See the [submission server example](https://github.com/llamicron/lab_grader/blob/master/examples/submission_server.rs) on github for an example. It's one line of code.
 
-### One last important thing
+## One last important thing
 When you're running your program, you're compiling in `debug` mode. When doing this, the grader reads the yaml data from the filesystem. However, when distributing the compiled executable to your users, you don't want to have to send that file with it. You probably want to keep it secret as well. If you compile for `release` instead, it will embed the yaml file into the executable. The executable is machine code, so it won't be able to be retrieved. Also, the `release` executable is *significantly* smaller than the debug executable, which is good when you want to send it to your users.
 
 The bottom line is, compile with `cargo build --release` and get the executable from `target/release/[your_grader]` when distributing.
 
-## Wrapping up
+# Wrapping up
 Take a look at the [`examples/`](https://github.com/llamicron/lab_grader/tree/master/examples) directory on Github for more in depth example, including an example of the submission server. If you clone the repository, you can run each example with `cargo run --example [example name]`.
 
 You can read more about this project here on the Github wiki, and read more [detailed documentation](https://docs.rs/lab_grader/) on docs.rs.

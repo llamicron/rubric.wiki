@@ -111,21 +111,20 @@ Finally, we used `yaml!` to read in text from the `batch.yml` file we made a min
 
 Now we have a submission with data, and a batch of criteria. There's just a few more steps to go.
 
-# Write the Tests
+# Completing the Criteria
 At this point, we have a `Batch` that contains 4 criteria, the 4 that we wrote in `batch.yml`. But these criteria don't have an attached *test*. A criterion's test is simply a function that returns true or false if the criterion passed or not.
 
 We're going to write a function dedicated to each of our criteria, then "attach" them where they belong.
 
 Let's do one at a time. Outside `main()`, I'm going to write a function for our first criterion, which checks if Git is installed.
 
-> **Important note:** every criterions test *must* have the same signature, meaning they have to accept the same parameters and return the same type.
+> **Important note:** every criterion's test *must* have the same signature, meaning they have to accept the same parameters and return the same type.
 
 
 ```rust
-// Added this import up near the top
+// Added this import
 use std::process::Command;
-
-// ...
+use lab_grader::*;
 
 // Naming the data parameter "_" because we don't need it in this case
 // We still must accept the data, even if we don't use it
@@ -138,31 +137,33 @@ fn confirm_git_installed(_: &TestData) -> bool {
 
     out.stdout.len() > 0
 }
-
-fn main() {
-    // ...
-
-    // After all the code above, add this
-    batch.attach("git-installed", Box::new(confirm_git_installed));
-
-    // This grades the submission against all the criteria
-    sub.grade_against(&mut batch.criteria);
-    // This prints the batch, including each criteria
-    println!("{}", batch);
-}
 ```
 
 ## Writing the Function
-We just did a few things here. First we added an import at the top for the `std::process::Command` struct that allows us to run a command as if we were at the command line. It's really useful and you should [read about it](https://doc.rust-lang.org/std/process/struct.Command.html).
+First we added an import at the top for the `std::process::Command` struct that allows us to run a command as if we were at the command line. We need this struct in the test we wrote, so we imported it now. It's really useful and you should [read about it](https://doc.rust-lang.org/std/process/struct.Command.html).
 
 Then we added a function that serves as a test for one of our criteria. This test runs the command `git --version`, then just returns true if `stdout` has any content (if git wasn't installed, it would print an error to `stderr`, not `stdout`).
 
-Notice that this test takes in a parameter of type `&TestData`, **but** it names it `_`, meaning we're not going to use it. It also returns a boolean. Every test function must have this signature. Even though we're not using the `&TestData` parameter, we need to accept it. This way, every criterion's test behaves in a predictable way. Also, this `&TestData` is the very same data we made and attached to the submission. Any of that data is accessible from within the function we wrote. We'll use some later.
+Notice that this test has the following signature
+```rust
+fn func_name(data: &TestData) -> bool
+```
+
+Every test function must have this signature. This way, every criterion's test behaves in a predictable way. This `&TestData` parameter is meant to be the same data we created and attached to the submission. Any of that data is accessible from within the function we wrote. We'll use some in a later test.
+
+If you don't need any data in your test (like in the test we just wrote), we can name the parameter an underscore (`_`) to tell Rust that we're not going to use it.
 
 ## Attaching the Test
-The last thing we did is very important. We need to connect the dots between the function we wrote and the criteria we defined in `batch.yml`. To do this we call `batch.attach()` (after the code to define the batch and submission). `attach` takes 2 parameters:
-1. a `stub` string, which is the unique `stub` we gave each criterion. That's why these have to be unique.
+We need to connect the dots between the function we wrote and the criteria we defined in `batch.yml`. To do this we call `batch.attach()`.
+
+`attach()` takes 2 parameters:
+1. a `stub` -  a string, which is the unique `stub` we gave each criterion. That's why these have to be unique.
 2. a function, wrapped in a `Box`. A `Box` is a special Rust type, and in this case it just allows us to bundle up our function and pass it around.
+
+We attach the test we just wrote to the proper criterion like this
+```rust
+batch.attach("git-installed", Box::new(confirm_git_installed));
+```
 
 Inside the `Box`, we put our function name. Notice that the function is not called (it's just `foo`, not `foo()`). We don't want to call the function *now* when we attach, we want to call the function when we grade the criteria. We just pass into the `Box` the name of the function, without parentheses.
 
@@ -292,12 +293,24 @@ This will post the submission in JSON format to the url you provide. This is int
 
 
 ## One last important thing
-When you're running your program, you're compiling in `debug` mode. When doing this, the grader reads the yaml data from the filesystem. However, when distributing the compiled executable to your users, you don't want to have to send that file with it. You probably want to keep it secret as well. If you compile for `release` instead, it will embed the yaml file into the executable. The executable is machine code, so it won't be able to be retrieved. Also, the `release` executable is *significantly* smaller than the debug executable, which is good when you want to send it to your users.
+When you're running your program, you're compiling in `debug` mode. When doing this, the grader reads the yaml data from the filesystem. However, when distributing the compiled executable to your users, you don't want to have to send that file with it. You probably want to keep it private as well.
 
-The bottom line is, compile with `cargo build --release` and get the executable from `target/release/[your_grader]` when distributing.
+If you compile for `release` instead, it will embed the yaml file into the executable. The `release` executable is also *significantly* smaller than the debug executable, which is good when you want to send it to your users.
+
+The bottom line is, compile with
+```
+$ cargo build --release
+```
+and get the executable from `target/release/[your_grader]` when distributing.
 
 # Wrapping up
-Take a look at the [`examples/`](https://github.com/llamicron/lab_grader/tree/master/examples) directory on Github for more in depth example, including an example of the submission server. If you clone the repository, you can run each example with `cargo run --example [example name]`.
+Take a look at the [`examples/`](https://github.com/llamicron/lab_grader/tree/master/examples) directory on Github for more in depth example, including an example of the submission server. If you clone the repository, you can run each example with
+
+```
+cargo run --example [example name]
+```
+
+The examples directory linked above also has the complete `main.rs` and `batch.yml` files we just made, except it's called `github_wiki.rs`.
 
 You can read more about this project here on the Github wiki, and read more [detailed documentation](https://docs.rs/lab_grader/) on docs.rs.
 

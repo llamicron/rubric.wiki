@@ -1,8 +1,16 @@
-Here's a minimal example as of ~v0.7.0. The specifics will no doubt change, so this code may not work out of the box, *but* there's an `examples/` directory in the [Github repository](https://github.com/llamicron/lab_grader/tree/master/examples), and those will work standalone.
+<!-- TODO: Add a submission server section -->
 
-Also, this assumes you're a little familiar with Rust and have it installed, and are working on the nightly build. You can install it [here](https://www.rust-lang.org/tools/install).
+Here's a complete example of a program using this library as of version 0.7.0. The specifics will no doubt change, but I'll try to keep this updated.
 
-***
+There's an `examples/` directory in the [Github repository](https://github.com/llamicron/lab_grader/tree/master/examples), and those will work standalone. It also contains the [final version](https://github.com/llamicron/lab_grader/blob/master/examples/github_wiki.rs) of the program we're creating here.
+
+Also, this assumes you're a little familiar with Rust and have it installed, and are working on the nightly build. You can install it [here](https://www.rust-lang.org/tools/install), and you can switch to the nightly build with
+```
+rustup default nightly
+```
+
+
+> Note: It will be helpful to give the [terminology](https://github.com/llamicron/lab_grader/wiki#terminology) page a glance, it'll help you out here.
 
 # Scenario
 Let's say we're grading a lab where the students need to:
@@ -14,16 +22,30 @@ Let's say we're grading a lab where the students need to:
 We want to check each of these steps and verify that they were actually performed, then assign a grade to the student and submit back to our server for us to verify. Let's say each step is worth 25 points, for a total of 100.
 
 # Setup
-First we need to create a project with `cargo create [project-name]`. In `Cargo.toml`, add the `lab_grader` dependency.
+First we need to create a project with
+```
+$ cargo create [project-name]
+```
+In your `Cargo.toml`, add the `lab_grader` dependency.
 ```toml
 [dependencies]
 lab_grader = "0.7" # or higher version, if available
 ```
 
-You can run your grader with `cargo run`. The first time you run, it'll need to compile all your dependencies which may take a while depending on your system. Subsequent runs will only compile the code that has changed. It's a good idea to run your code periodically to make sure it compiles and you don't have errors. You may get warnings about unused code or similar along the way, that's fine until we get to the end.
+You can run your grader with
+```
+$ cargo run
+```
+The first time you run, it'll need to compile all your dependencies which may take a while depending on your system. Subsequent runs will only compile the code that has changed.
+
+It's a good idea to run your code periodically to make sure it compiles and you don't have errors. You may get warnings about unused code or similar along the way, that's fine until we get to the end.
 
 # Defining Criteria
-Next, we need to define our criteria. To do this, we'll create a `batch.yml` file. I would recommend placing this in a `criteria/` directory, but you can put it anywhere. You can also name it anything. Here's what our project directory looks like now:
+The first thing to do is define our criteria. This is a good first step because it helps you get a clear picture of what you're actually doing.
+
+A single criterion is like a unit test. It should verify one thing. In this scenario, the criterion are pretty clearly defined, but it's up to you to split your assignment into criteria.
+
+To define our criteria, we'll create a yaml file. I would recommend placing this in a `criteria/` directory, but you can put it anywhere. You can also name it anything. I called it `batch.yml`. Here's what our project directory looks like now:
 ```
 .
 ├── Cargo.toml
@@ -32,7 +54,9 @@ Next, we need to define our criteria. To do this, we'll create a `batch.yml` fil
 └── src
     └── main.rs
 ```
-Within `batch.yml`, we'll put the following fields. See the [YAML Specification](https://github.com/llamicron/lab_grader/wiki/YAML-Specification) for what fields are allowed and required.
+Within `batch.yml`, we'll put the following fields.
+
+See the [YAML Specification](https://github.com/llamicron/lab_grader/wiki/YAML-Specification) for what fields are allowed and required.
 
 ```yaml
 # criteria/batch.yml
@@ -67,6 +91,7 @@ criteria:
 Now we have our criteria, we can dive into Rust and make everything work.
 
 
+<!-- TODO: Split this -->
 # Building the Submission and Criteria
 In the `main.rs` file that `cargo` creates for us, we need to put some important things to make sure the `lab_grader` library (called a "crate") is available. We already added it as a dependency in `Cargo.toml`.
 

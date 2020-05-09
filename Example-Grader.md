@@ -12,13 +12,14 @@ Also, this assumes you're a little familiar with Rust and have it installed, and
 
 We want to check each of these steps and verify that they were actually performed, then assign a grade to the student and submit back to our server for us to verify. Let's say each step is worth 25 points, for a total of 100.
 
+## Setup
 First we need to create a project with `cargo create [project-name]`. In `Cargo.toml`, add the `lab_grader` dependency.
 ```toml
 [dependencies]
 lab_grader = "0.7" # or higher version, if available
 ```
 
-
+## Defining Criteria
 Next, we need to define our criteria. To do this, we'll create a `batch.yml` file. I would recommend placing this in a `criteria/` directory, but you can put it anywhere. You can also name it anything. Here's what our project directory looks like now:
 ```
 .
@@ -55,5 +56,16 @@ criteria:
     stub: pushed
     worth: 25
     desc: Current git repository should be pushed to github
-
 ```
+Now we have our criteria, we can dive into Rust and make everything work.
+
+## Writing the tests
+In the `main.rs` file that `cargo` creates for us, we need to put some important things to make sure the `lab_grader` library (called a "crate") is available. We already added it as a dependency in `Cargo.toml`
+```rust main.rs
+// Pull in the lab_grader crate
+extern crate lab_grader;
+
+// This brings a lot of structs and method into scope from the crate
+// We'll use them all soon
+use lab_grader::*;
+``` 

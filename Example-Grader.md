@@ -4,7 +4,8 @@ Also, this assumes you're a little familiar with Rust and have it installed, and
 
 ***
 
-**Scenario:** Let's say we're grading a lab where the students need to:
+## Scenario
+Let's say we're grading a lab where the students need to:
 1. install Git
 1. make a repository and initialize Git
 1. make more than 2 commits
@@ -32,78 +33,94 @@ Next, we need to define our criteria. To do this, we'll create a `batch.yml` fil
     └── main.rs
 ```
 Within `batch.yml`, we'll put the following fields. See the [YAML Specification](https://github.com/llamicron/lab_grader/wiki/YAML-Specification) for what fields are allowed and required.
+
 ```yaml
+# criteria/batch.yml
+
 name: Batch 1
 desc: Here's our first (and only) batch
 
 criteria:
-  "Git installed":
-    # this should be unique
+  Git installed:
+    # this should be a unique string
     stub: git-installed
     worth: 25
     desc: Git should be installed and accessible
     messages: ["installed", "not installed"]
 
-  "Git initialized in repo":
+  Git initialized in repo:
     stub: git-init
     worth: 25
     desc: Current directory should have git initialized
     messages: ["initialized", "not initialized"]
 
-  "Commits present":
+  Commits present:
     stub: commits
     worth: 25
     desc: Current git repository should have more than 2 commits
 
-  "Repo pushed":
+  Repo pushed:
     stub: pushed
     worth: 25
     desc: Current git repository should be pushed to github
 ```
 Now we have our criteria, we can dive into Rust and make everything work.
 
+
 ## Building the Submission and Criteria
-In the `main.rs` file that `cargo` creates for us, we need to put some important things to make sure the `lab_grader` library (called a "crate") is available. We already added it as a dependency in `Cargo.toml`
+In the `main.rs` file that `cargo` creates for us, we need to put some important things to make sure the `lab_grader` library (called a "crate") is available. We already added it as a dependency in `Cargo.toml`.
 
 Then we're going to define a submission and build our criteria from our yaml file.
 
-`main.rs`
 ```rust
+// src/main.rs
+
 extern crate lab_grader;
 
 use lab_grader::*;
 
 fn main() {
     let mut sub = Submission::from_data(data! {
-        "name" => prompt!("Name: ", String),
-        "id" => prompt!("ID: ", String),
-        "github_username" => prompt!("Github username: ", String),
-        "repo" => prompt!("Repository name: ", String)
+        "name"    => prompt!("Name: ", String),
+        "id"      => prompt!("ID: ", String),
+        "gh_name" => prompt!("Github username: ", String),
+        "repo"    => prompt!("Repository name: ", String)
     });
 
     let mut batch = match yaml!("criteria/batch.yml") {
         Ok(text) => Batch::from_yaml(text),
-        Err(_) => panic!("Something went wrong! Couldn't read yaml data and build a batch")
+        Err(_) => panic!("Something went wrong! Couldn't read yaml data and build a batch.")
     };
 }
 ```
 
-There's a lot of code there, so let's go through it. First, we pulled in the `lab_grader` crate in the first few lines. Within our `main` function, we defined a `Submission`. We built this submission from some data constructed with the `data!` macro. This just makes a key/value pair dataset (dictionary for Python people, associative array, etc. In Rust it's called a `HashMap`). In this data, we added some keys for data we think we'll need later.
+There's a lot of code there, so let's go through it.
+
+First, we pulled in the `lab_grader` and used some of the items in it. In Rust, dependencies must be declared in your `Cargo.toml` like we did earlier, then declare it in `main.rs` with `extern crate`. Then we're free to use any items within it.
+
+Within our `main` function, we defined a `Submission`. We built this submission from some data constructed with the `data!` macro. This just makes a key/value pair dataset (dictionary for Python people, associative array, etc. In Rust it's called a `HashMap`). In this data, we added some keys for data we think we'll need later.
 
 All the values of the data in this case call `prompt!`, which asks the user for input from the terminal. You don't have to do this, you can put whatever you want in the data. `prompt!` is just an easy way to get data from your user.
 
-Now we have a submission, and attached to it is a data structure that holds the data we want. Later on, *all* of our criteria will have access to all of this data.
+> Sidenote about `prompt!`: it will ensure the user enters something that can be represented by the type you provide. If you entered `u32` instead of `String` for the second argument, it would fail unless they enter an unsigned 32 bit integer. However! the data in a submission must be a `String`, so we just pass in `String`
 
-After that, we used `yaml!` to read in text from the `batch.yml` file we made a minute ago. We're using a [`match`](https://doc.rust-lang.org/stable/rust-by-example/flow_control/match.html) block, which is a Rust feature I won't go over here. It just deals with errors; if we were able to read from the file and build a `Batch`, return the batch. Otherwise, just crash.
+
+Now we have a submission with an attached data structure that holds the data we want. Later on, *all* of our criteria will have access to all of this data.
+
+Finally, we used `yaml!` to read in text from the `batch.yml` file we made a minute ago. We're using a [`match`](https://doc.rust-lang.org/stable/rust-by-example/flow_control/match.html) block, which is a Rust feature I won't go over here. It just deals with errors; if we were able to read from the file and build a `Batch`, return the batch. Otherwise, just crash.
 
 Now we have a submission with data, and a batch of criteria. There's just a few more steps to go.
 
 ## Write the Tests
-At this point, we have a `Batch` that contains 4 criteria, the 4 that we wrote in `yaml`. But these criteria don't have an attached *test*. A criterions test is simply a function that returns true or false if the criterion passed or not. We need to write a function for each of our criteria, then attach them to the right criterion.
+At this point, we have a `Batch` that contains 4 criteria, the 4 that we wrote in `batch.yml`. But these criteria don't have an attached *test*. A criterion's test is simply a function that returns true or false if the criterion passed or not.
 
-Let's do one at a time. Outside `main()`, I'm going to write a function that will check our first criterion, which checks if Git is installed.
+We're going to write a function dedicated to each of our criteria, then "attach" them where they belong.
 
-**Important note:** every criterions test *must* have the same signature, meaning they have to accept the same parameters and return the same type.
+Let's do one at a time. Outside `main()`, I'm going to write a function for our first criterion, which checks if Git is installed.
+
+> **Important note:** every criterions test *must* have the same signature, meaning they have to accept the same parameters and return the same type.
+
+
 ```rust
 // Added this import up near the top
 use std::process::Command;
@@ -111,6 +128,7 @@ use std::process::Command;
 // ...
 
 // Naming the data parameter "_" because we don't need it in this case
+// We still must accept the data, even if we don't use it
 fn confirm_git_installed(_: &TestData) -> bool {
     let out = Command::new("sh")
         .arg("-c")
@@ -142,31 +160,43 @@ Then we added a function that serves as a test for one of our criteria. This tes
 Notice that this test takes in a parameter of type `&TestData`, **but** it names it `_`, meaning we're not going to use it. It also returns a boolean. Every test function must have this signature. Even though we're not using the `&TestData` parameter, we need to accept it. This way, every criterion's test behaves in a predictable way. Also, this `&TestData` is the very same data we made and attached to the submission. Any of that data is accessible from within the function we wrote. We'll use some later.
 
 ### Attaching the Test
-The last thing we did it very important. We need to connect the dots between the function we wrote and the criteria we defined in the `yaml` file. To do this we call `batch.attach()` (after the code to define the batch and submission). `attach` takes 2 parameters: 1) a `stub`, which is the unique `stub` we have each criterion. That's why these have to be unique. And 2) a test function, wrapped in a `Box`. A `Box` is a special Rust type, and in this case it just allows us to bundle up our function and pass it around.
+The last thing we did is very important. We need to connect the dots between the function we wrote and the criteria we defined in `batch.yml`. To do this we call `batch.attach()` (after the code to define the batch and submission). `attach` takes 2 parameters:
+1. a `stub` string, which is the unique `stub` we gave each criterion. That's why these have to be unique.
+2. a function, wrapped in a `Box`. A `Box` is a special Rust type, and in this case it just allows us to bundle up our function and pass it around.
 
 Inside the `Box`, we put our function name. Notice that the function is not called (it's just `foo`, not `foo()`). We don't want to call the function *now* when we attach, we want to call the function when we grade the criteria. We just pass into the `Box` the name of the function, without parentheses.
 
-**From now on**, we're going to attach all of our test functions to the appropriate criterion in the same way, which I may not show in this guide.
+Anytime we write a new function to test a criterion, we need to attach it like we did with this one.
 
-## Grading
+### Grading
 After we attached our test function to the right criterion, we can go ahead and grade the submission against the test. Remember that the other 3 criteria don't have tests yet, because we haven't written them. They'll fail by default. But that's ok, let's just see if the one we did write works.
 
 We'll call `sub.grade_against(&mut batch.criteria)`, which grades the submission against the criteria. This runs *all* the criteria, passing into them the data that we attached to the submission earlier.
 
-After that, we just printed the criteria.
+After that, we just print the criteria. When we graded, for every criterion that passed, it added it's worth to the submissions `grade` field.
 
-So now we've defined a test that actually tests something, attached it to the appropriate criterion, then graded our submission and printed the criteria. Go ahead and run the program with `cargo run` and see what happens.
+So now we've:
+1. defined a test that actually tests something
+2. attached it to the appropriate criterion
+3. graded our submission and printed the criteria
+
+Go ahead and run the program with `cargo run` and see what happens.
+
+***
 
 You most likely have git installed, in which case this should pass.
 
-*Note:* I'm running on a unix-based system. If you're on windows this will probably fail. I'm working on a cross-platform command runner that will solve this, otherwise it's an additional ~5 lines of code.
+> *Note:* I'm running on a unix-based system. If you're on windows this will probably fail. I'm working on a cross-platform command runner that will solve this, otherwise it's an additional ~5 lines of code.
 
 ## Repeating the Process
+
 Now we're going to repeat the same process above for the remaining 3 criteria: write a test, then attach it. I'm going to write some code for the remaining 3 tests and put the entire `main.rs` file here so you can read through it. Try to read through each function and see what it's doing.
 
 ***
 
 ```rust
+// src/main.rs
+
 extern crate lab_grader;
 
 use std::process::Command;
@@ -184,11 +214,13 @@ fn confirm_git_installed(_: &TestData) -> bool {
     out.stdout.len() > 0
 }
 
+
 fn confirm_git_init(_: &TestData) -> bool {
     // This is a filesystem helper that this crate provides
     // also works on directories
     helpers::fs::file_exists(".git/")
 }
+
 
 fn confirm_enough_commits(_: &TestData) -> bool {
     // Run the git command to list commit count
@@ -209,21 +241,24 @@ fn confirm_enough_commits(_: &TestData) -> bool {
     false
 }
 
-// We do need the data this time
+
+// We do need the data this time, so we'll name it
 fn confirm_repo_pushed(data: &TestData) -> bool {
     // Format the url to check
-    let url = format!("https://github.com/{}/{}/", data["github_username"], data["repo"]);
+    let url = format!("https://github.com/{}/{}/", data["gh_name"], data["repo"]);
     // Another helper function
     web::site_responds(&url)
 }
 
+
 fn main() {
     let mut sub = Submission::from_data(data! {
-        "name" => prompt!("Name: ", String),
-        "id" => prompt!("ID: ", String),
-        "github_username" => prompt!("Github username: ", String),
-        "repo" => prompt!("Repository name: ", String)
+        "name"    => prompt!("Name: ", String),
+        "id"      => prompt!("ID: ", String),
+        "gh_name" => prompt!("Github username: ", String),
+        "repo"    => prompt!("Repository name: ", String)
     });
+
 
     let mut batch = match yaml!("criteria/batch.yml") {
         Ok(text) => Batch::from_yaml(text),

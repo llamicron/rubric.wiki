@@ -15,11 +15,34 @@ Here's a list of the terminology that I use throughout the program. This will he
 
 If a term is formatted `like this`, that means it's represented in code as a struct or module of the same name.
 
-* `Criterion` - a bit of clerical data, and a "test", which is just a function that returns true or false. The `Criterion`'s test is the heart of the application. It's a function that *you* write.
+* Grader - The program you're writing when you define criteria. "Grader" may not be the best term for your use case, but it's how I use this library.
+
+* `Criterion` - a bit of clerical data, and a "test", which is just a function that returns true or false. The `Criterion`'s test is the heart of the application. It's a function that *you* write. `Criterion`s don't hold data about the environment they are running on (a `Submission` does), only information about itself. Data can be passed into (from a `Submission`) the `Criterion`s test, but the criterion itself doesn't store it.
+
 * `Criteria` - A collection of `Criterion`s. It's pretty much just a bundle that makes it much easier to manage many criteria. I wouldn't recommend interacting with individual `Criterion`s on their own.
+
 * Submission Server - just a web server that accepts `Submission`s as json data, then writes them to a file. You can start this server in one function call, all you need is a machine to run it on.
-* `Submission` - This is a bundle of data that represents the results of grading the criteria. The data it carries is defined by you. It is sent back to the submission server (that you run). A `Submission` is graded "against" a set of `Criteria`.
+
+* `Submission` - This is a bundle of data that represents the results of grading the criteria. The data it carries is defined by you. It is sent back to the submission server (that you run). A `Submission` is graded "against" a set of `Criteria`. *Any* data that you need in *any* criterion should be in here.
+
 * `helpers` - this is pretty self evident. It's a module (with submodules) that contains functions that easily accomplish tasks that you'll probably run into. Currently there are 3 helper modules, but more will be added:
   * `cli` - handles terminal operations like getting user input
   * `fs` - file system operations, like ensuring a file exists or contains something
   * `web` - make GET and POST web requests in one function call
+
+As I said in the "Use Case" section, this was originally intended to grade TCMG labs. As a consequence, there may be some academia-oriented terminology in here. Originally, the `Submission` type had a mandatory student ID and name field, but I've removed those to make it more flexible. I'm trying to remove anything that would limit this application to just that use case. You may be using this for something other that what it was intended, which is fantastic.
+
+
+## Process
+The general process for writing a grader is this
+1. Define your `Criteria` - this is done mostly in a `yaml` file, then partially from within rust. You'll write all the details about your criteria in a `yaml` file, then you'll write the test (a function) of each criterion from within your Rust program.
+
+1. Build your `Criteria` - from within Rust, you'll load your `yaml` data into a `Criteria` bundle, then "attach" each criterion's test that you wrote above onto the criterion. This is where the Rust functions and the criteria definitions from the yaml data meet to form a full criteria list.
+
+1. Define a `Submission` - any data that would be needed inside any criterion is stored here, and all of this data is sent back to the submission server. That's why it's called a submission. Example of the data you might want are: users (students) name and ID, IP address of the client, various system information about the client, timestamp, etc.
+
+1. Grade the `Submission` against the `Criteria` - this is done with one function call
+
+1. Submit the `Submission` - this is done by POSTing the data (with the web helper module). Again, one function call.
+
+All of that might seem intensive, but it's pretty easy once you do it. 

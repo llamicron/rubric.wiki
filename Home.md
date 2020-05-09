@@ -4,7 +4,9 @@ Take a look at the readme for a brief introduction to what this application does
 The Github wiki that you're looking at is intended to be a high level overview to help authors write graders. If you need specific help about the code, you can always look at the [documentation](https://docs.rs/lab_grader/) on docs.rs.
 
 ## Use Case
-You should know that this program was intended for a technology management class. During the labs, the students would be managing Azure VMs, using software like Docker, Git and Github, etc. They were acting as SysAdmins, doing all the regular SysAdmin stuff. We needed a way to check each student's (60+) work on their VM or development machines. This poses a unique challenge. How do you get proof that every student has the right version of Python installed, or has a web server running on the right port? There's lots of different possibilities.
+You should know that this program was intended for a technology management class. During the labs, the students would be managing Azure VMs, using software like Docker, Git and Github, etc. They were acting as SysAdmins, doing all the regular SysAdmin stuff. We needed a way to check each (60+) student's work on their VM or development machines, and report that back to us.
+
+This poses a unique challenge. How do you get proof that every student has the right version of Python installed, or has a web server running on the right port? There's lots of different possibilities.
 
 My original solution was to write a [Rust](https://www.rust-lang.org/) program that checked everything and sent the results back to us. It wasn't modular or reusable; it was very much a bodge that was intended to work once. But after I wrote the fourth lab grader and prepared to write one to grade the final exam, I realized that I needed to set this in stone.
 
@@ -17,7 +19,7 @@ If a term is formatted `like this`, that means it's represented in code as a str
 
 * Grader - The program you're writing when you define criteria. "Grader" may not be the best term for your use case, but it's how I use this library.
 
-* `Criterion` - a bit of clerical data, and a "test", which is just a function that returns true or false. The `Criterion`'s test is the heart of the application. It's a function that *you* write. `Criterion`s don't hold data about the environment they are running on (a `Submission` does), only information about itself. Data can be passed into (from a `Submission`) the `Criterion`s test, but the criterion itself doesn't store it.
+* `Criterion` - a bit of clerical data, and a "test", which is just a function that returns true or false. The `Criterion`'s test is the heart of the application. It's a function that *you* write. `Criterion`s don't hold data about the environment they are running on (a `Submission` does), only information about itself. Data can be passed into the `Criterion`s test, but the criterion itself doesn't store it.
 
 * `Criteria` - A collection of `Criterion`s. It's pretty much just a bundle that makes it much easier to manage many criteria. I wouldn't recommend interacting with individual `Criterion`s on their own.
 
@@ -41,10 +43,10 @@ The general process for writing a grader is this
 
 2. Build your `Criteria` - from within Rust, you'll load your `yaml` data into a `Batch`, then write a function for each criterion. You'll then "attach" each test where it belongs.
 
-3. Define a `Submission` - any data that would be needed inside any criterion is stored here, and all of this data is sent back to the submission server. That's why it's called a submission. Example of the data you might want are: users (students) name and ID, IP address of the client, various system information about the client, timestamp, etc.
+3. Define a `Submission` - any data that would be needed inside any criterion is stored here, and all of this data is sent back to the submission server. That's why it's called a submission. Some examples of the data you might want are: users (students) name and ID, IP address of the client, various system information about the client, timestamp (this is built in), etc.
 
 4. Grade the `Submission` against the `Criteria` - this is done with one function call
 
 5. Submit the `Submission` - this is done by POSTing the data (with the web helper module). Again, one function call.
 
-All of that might seem intensive, but it's pretty easy once you do it.
+That might seem like a lot, but it's pretty easy once you do it. A good place to get started is the [example grader exercise](https://github.com/llamicron/lab_grader/wiki/Example-Grader). It will walk you through a complete grader.

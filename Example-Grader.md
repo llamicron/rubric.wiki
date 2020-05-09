@@ -86,11 +86,11 @@ fn main() {
         Err(_) => panic!("Something went wrong! Couldn't read yaml data and build a batch")
     };
 }
-``` 
+```
 
 There's a lot of code there, so let's go through it. First, we pulled in the `lab_grader` crate in the first few lines. Within our `main` function, we defined a `Submission`. We built this submission from some data constructed with the `data!` macro. This just makes a key/value pair dataset (dictionary for Python people, associative array, etc. In Rust it's called a `HashMap`). In this data, we added some keys for data we think we'll need later.
 
-All the values of the data in this case call `prompt!`, which asks the user for input from the terminal. You don't have to do this, you can put whatever you want in the data. `prompt!` is just an easy way to get data from your user. 
+All the values of the data in this case call `prompt!`, which asks the user for input from the terminal. You don't have to do this, you can put whatever you want in the data. `prompt!` is just an easy way to get data from your user.
 
 Now we have a submission, and attached to it is a data structure that holds the data we want. Later on, *all* of our criteria will have access to all of this data.
 
@@ -225,7 +225,7 @@ fn main() {
         "repo" => prompt!("Repository name: ", String)
     });
 
-    let mut batch = match yaml!("criteria/github.yml") {
+    let mut batch = match yaml!("criteria/batch.yml") {
         Ok(text) => Batch::from_yaml(text),
         Err(_) => panic!("Something went wrong! Couldn't read yaml data and build a batch")
     };
@@ -256,7 +256,7 @@ At the end I added something important, but left it commented out. This creates 
 ### One last important thing
 When you're running your program, you're compiling in `debug` mode. When doing this, the grader reads the yaml data from the filesystem. However, when distributing the compiled executable to your users, you don't want to have to send that file with it. You probably want to keep it secret as well. If you compile for `release` instead, it will embed the yaml file into the executable. The executable is machine code, so it won't be able to be retrieved. Also, the `release` executable is *significantly* smaller than the debug executable, which is good when you want to send it to your users.
 
-The bottom line is, compile with `cargo build --release` and get the executable from `target/release/[your_grader]` when distributing. 
+The bottom line is, compile with `cargo build --release` and get the executable from `target/release/[your_grader]` when distributing.
 
 ## Wrapping up
 Take a look at the [`examples/`](https://github.com/llamicron/lab_grader/tree/master/examples) directory on Github for more in depth example, including an example of the submission server. If you clone the repository, you can run each example with `cargo run --example [example name]`.

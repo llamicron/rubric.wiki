@@ -101,4 +101,51 @@ At this point, we have a `Batch` that contains 4 criteria, the 4 that we wrote i
 
 Let's do one at a time. Outside `main()`, I'm going to write a function that will check our first criterion, which checks if Git is installed.
 
-More coming soon...
+**Important note:** every criterions test *must* have the same signature, meaning they have to accept the same parameters and return the same type.
+```rust
+// Added this import up near the top
+use std::process::Command;
+
+// ...
+
+// Naming the data parameter "_" because we don't need it in this case
+fn confirm_git_installed(_: &TestData) -> bool {
+    let out = Command::new("sh")
+        .arg("-c")
+        .arg("git --version")
+        .output()
+        .expect("Couldn't run subcommand");
+
+    out.stdout.len() > 0
+}
+
+fn main() {
+    // ...
+
+    // After all the code above, add this
+    batch.attach("git-installed", Box::new(confirm_git_installed));
+
+    // This grades the submission against all the criteria
+    sub.grade_against(&mut batch.criteria);
+    // Then prints every criteria
+    println!("{}", batch.criteria);
+}
+```
+
+We just did a few things here. First we added an import at the top for the `std::process::Command` struct that allows us to run a command as if we were at the command line. It's really useful and you should [read about it](https://doc.rust-lang.org/std/process/struct.Command.html).
+
+Then we added a function that serves as a test for one of our criteria. This test runs the command "git --version", then just returns true if `stdout` has any content (if git wasn't installed, it would print an error to `stderr`, not `stdout`).
+
+Notice that this test takes in a parameter of type `&TestData`, **but** it names it `_`, meaning we're not going to use it. It also returns a boolean. Every test function must have this signature. Even though we're not using the `&TestData` parameter, we need to accept it. This way, every criterion's test behaves in a predictable way. Also, this `&TestData` is the very same data we made and attached to the submission. Any of that data is accessible from within the function we wrote. We'll use some later.
+
+The last thing we did it very important. We need to connect the dots between the function we wrote and the criteria we defined in the `yaml` file. To do this we call `batch.attach` (after the code to define the batch and submission). `attach` takes 2 parameters: 1) a `stub`, which is the unique `stub` we have each criterion. That's why these have to be unique. And 2) a test function, wrapped in a `Box`. A `Box` is a special Rust type, and in this case it just allows us to bundle up our function and pass it around.
+
+Inside the `Box`, we put our function name. Notice that the function is not called (it's just `foo`, not `foo()`). We don't want to call the function *now* when we attach, we want to call the function when we grade the criteria. We just pass into the `Box` the name of the function, without parentheses.
+
+After we attached our test function to the right criterion, we can go ahead and grade the submission as a test. Remember that the other 3 criteria don't have tests yet, because we haven't written them. They'll fail by default. But that's ok, let's just see if the one we did write works.
+
+We'll call `sub.grade_against(&mut batch.criteria);`, which grades the submission against the criteria. This runs *all* the criteria, passing into them the data that we attached to the submission earlier.
+
+After that, we just printed the criterion.
+
+So now we've defined a test that actually tests something, attached it to the appropriate criterion, then graded our submission and printed the criteria. Go ahead and run the program with `cargo run` and see what happens.

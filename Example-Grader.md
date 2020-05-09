@@ -59,13 +59,42 @@ criteria:
 ```
 Now we have our criteria, we can dive into Rust and make everything work.
 
-## Writing the tests
+## Building the Submission and Criteria
 In the `main.rs` file that `cargo` creates for us, we need to put some important things to make sure the `lab_grader` library (called a "crate") is available. We already added it as a dependency in `Cargo.toml`
-```rust main.rs
+
+Then we're going to define a submission and build our criteria from our yaml file.
+
+`main.rs`
+```rust
 // Pull in the lab_grader crate
 extern crate lab_grader;
 
 // This brings a lot of structs and method into scope from the crate
 // We'll use them all soon
 use lab_grader::*;
+
+fn main() {
+    // Make a new, mutable submission from a set of data
+    // The data! macro builds a data set
+    // the prompt! macro asks for user input
+    let mut sub = Submission::from_data(data! {
+        // Ask the use for their name, ensure it's a String
+        "name" => prompt!("Name: ", String),
+        // Ask them for their ID
+        "id" => prompt!("ID: ", String),
+        // Ask for their Github username
+        // We'll need it later
+        "github_username" => prompt!("Github username: ", String),
+        // Ask for their repository name
+        "repo" => prompt!("Repository name: ", String)
+    });
+
+    // Make a mutable batch
+    let mut batch = match yaml!("criteria/batch.yml") {
+        // If everything is ok, make a batch
+        Ok(text) => Batch::from_yaml(text),
+        // Otherwise something went wrong, crash
+        Err(_) => panic!("Something went wrong! Couldn't read yaml data and build a batch")
+    };
+}
 ``` 

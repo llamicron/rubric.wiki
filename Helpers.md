@@ -1,9 +1,16 @@
 Here's examples of all the helper functions, sorted by module. If you need more specific documentation, look on [docs.rs](https://docs.rs/lab_grader).
 
-You can import any helper module with
+## Importing
+You can import all the helper modules like this
+```rust
+use lab_grader::*;
+```
+
+Or import any specific helper module with
 ```rust
 use lab_grader::[module_name];
 ```
+
 
 ***
 

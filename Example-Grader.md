@@ -141,40 +141,22 @@ At this point, we have a `Batch` that contains 4 criteria, the 4 that we wrote i
 
 We're going to write a function dedicated to each of our criteria, then "attach" them where they belong.
 
+## Writing the Function
 Let's do one at a time. Outside `main()`, I'm going to write a function for our first criterion, which checks if Git is installed.
 
-> **Important note:** every criterion's test *must* have the same signature, meaning they have to accept the same parameters and return the same type.
-
-
 ```rust
-// Added this import
-use std::process::Command;
-use lab_grader::*;
-
 // Naming the data parameter "_" because we don't need it in this case
-// We still must accept the data, even if we don't use it
 fn confirm_git_installed(_: &TestData) -> bool {
-    let out = Command::new("sh")
-        .arg("-c")
-        .arg("git --version")
-        .output()
-        .expect("Couldn't run subcommand");
-
-    out.stdout.len() > 0
+    cli::Program::Git.version().is_some()
 }
 ```
 
-## Writing the Function
-First we added an import at the top for the `std::process::Command` struct that allows us to run a command as if we were at the command line. We need this struct in the test we wrote, so we imported it now. It's really useful and you should [read about it](https://doc.rust-lang.org/std/process/struct.Command.html).
-
-Then we added a function that serves as a test for one of our criteria. This test runs the command `git --version`, then just returns true if `stdout` has any content (if git wasn't installed, it would print an error to `stderr`, not `stdout`).
+We just wrote a function that serves as the test for one of our criteria. In this case, we were just checking if Git is installed. The [`helpers::cli`](crate::helpers::cli) module provides an easy way for us to do this. We're just returning if the version number is found, meaning it's installed.
 
 Notice that this test has the following signature
-```rust
-fn func_name(data: &TestData) -> bool
-```
+> `fn func_name(data: &TestData) -> bool`
 
-Every test function must have this signature. This way, every criterion's test behaves in a predictable way. This `&TestData` parameter is meant to be the same data we created and attached to the submission. Any of that data is accessible from within the function we wrote. We'll use some in a later test.
+Every tests function must have this signature. This way, every criterion's test behaves in a predictable way. This `&TestData` parameter is meant to be the same data we created and attached to the submission. Any of that data is accessible from within the function we wrote. We'll use some in a later test.
 
 If you don't need any data in your test (like in the test we just wrote), we can name the parameter an underscore (`_`) to tell Rust that we're not going to use it.
 

@@ -6,14 +6,13 @@ When naming your yaml files, you can use `.yml` or `.yaml`. Honestly you can use
 
 Quotes around strings are usually not required.
 
-*************
+********************************
 
 ## Minimum Required
 ```yaml
 name: Minimum Batch
 criteria:
   Only criterion:
-    stub: only-criterion
     worth: 10
 ```
 ## Everything
@@ -31,7 +30,8 @@ criteria:
   # Quotes are not required
   Criterion name:
 
-    # Required
+    # Optional but recommended
+    # This will be inferred from the name (lowercased, whitespace => '-')
     # This is like a human readable ID.
     # Must be unique.
     # This can really be any string, but it's best to keep it short and whitespace-free

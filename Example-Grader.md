@@ -12,6 +12,11 @@ rustup default nightly
 
 > Note: It will be helpful to give the [terminology](https://github.com/llamicron/lab_grader/wiki#terminology) page a glance, it'll help you out here.
 
+
+
+
+
+
 # Scenario
 Let's say we're grading a lab where the students need to:
 1. install Git
@@ -20,6 +25,10 @@ Let's say we're grading a lab where the students need to:
 1. push the repo to Github
 
 We want to check each of these steps and verify that they were actually performed, then assign a grade to the student and submit back to our server for us to verify. Let's say each step is worth 25 points, for a total of 100.
+
+
+
+
 
 # Setup
 First we need to create a project with
@@ -40,12 +49,18 @@ The first time you run, it'll need to compile all your dependencies which may ta
 
 It's a good idea to run your code periodically to make sure it compiles and you don't have errors. You may get warnings about unused code or similar along the way, that's fine until we get to the end.
 
+
+
+
+
+
 # Defining Criteria
-The first thing to do is define our criteria. This is a good first step because it helps you get a clear picture of what you're actually doing.
+Before we write any Rust, we define our criteria. This is a good first step because it helps you get a clear picture of what you're actually doing.
 
 A single criterion is like a unit test. It should verify one thing. In this scenario, the criterion are pretty clearly defined, but it's up to you to split your assignment into criteria.
 
-To define our criteria, we'll create a yaml file. I would recommend placing this in a `criteria/` directory, but you can put it anywhere. You can also name it anything. I called it `batch.yml`. Here's what our project directory looks like now:
+To define our criteria, we'll create a yaml file. While technically you can name this file anything and place it anywhere, it's a very good idea to make a `criteria/` dfirectory and name your file the same as the batch name. For now, we'll just call it `batch.yml`.
+
 ```
 .
 ├── Cargo.toml
@@ -54,9 +69,8 @@ To define our criteria, we'll create a yaml file. I would recommend placing this
 └── src
     └── main.rs
 ```
-Within `batch.yml`, we'll put the following fields.
 
-See the [YAML Specification](https://github.com/llamicron/lab_grader/wiki/YAML-Specification) for what fields are allowed and required.
+Now we're going to put some `yaml` in here. The data you should put in here is defined in the [YAML Specification](https://github.com/llamicron/lab_grader/wiki/YAML-Specification).
 
 ```yaml
 # criteria/batch.yml
@@ -88,14 +102,18 @@ criteria:
     worth: 25
     desc: Current git repository should be pushed to github
 ```
+
+> Note: The only required fields are the criterion name and `worth`. The `stub` will be generated from the name, lowercased and whitespace replaced with "`-`". But it's good practice to be explicit about the other parameters.
+
 Now we have our criteria, we can dive into Rust and make everything work.
 
 
 <!-- TODO: Split this -->
-# Building the Submission and Criteria
-In the `main.rs` file that `cargo` creates for us, we need to put some important things to make sure the `lab_grader` library (called a "crate") is available. We already added it as a dependency in `Cargo.toml`.
+# Building the Submission
 
-Then we're going to define a submission and build our criteria from our yaml file.
+In the `main.rs` file, we need to put some important things to make sure the `lab_grader` crate is available. We already added it as a dependency in `Cargo.toml`.
+
+Then we're going to define a submission, which is the bundle of data that is sent back to you after it's graded.
 
 ```rust
 // src/main.rs
@@ -111,30 +129,38 @@ fn main() {
         "gh_name" => prompt!("Github username: ", String),
         "repo"    => prompt!("Repository name: ", String)
     });
-
-    let mut batch = match yaml!("criteria/batch.yml") {
-        Ok(text) => Batch::from_yaml(text),
-        Err(_) => panic!("Something went wrong! Couldn't read yaml data and build a batch.")
-    };
 }
 ```
 
-There's a lot of code there, so let's go through it.
+First, we brought in the `lab_grader` crate, then used all the items in the "root" of that crate. I've put all the items you'll need in the root, so you can just import all with `*`.
 
-First, we pulled in the `lab_grader` and used some of the items in it. In Rust, dependencies must be declared in your `Cargo.toml` like we did earlier, then declared in `main.rs` with `extern crate`. Then we're free to use any items within it.
-
-Within our `main` function, we defined a `Submission`. We built this submission from some data constructed with the `data!` macro. This just makes a key/value pair dataset (dictionary for Python people, associative array, etc. In Rust it's called a `HashMap`). In this data, we added some keys for data we think we'll need later.
+Then we defined a `Submission`. We built this submission from some data constructed with the `data!` macro. This just makes a key/value pair dataset (dictionary for Python people, associative array, etc. In Rust it's called a `HashMap`). In this data, we added some keys for data we think we'll need later.
 
 All the values of the data in this case call `prompt!`, which asks the user for input from the terminal. You don't have to do this, you can put whatever you want in the data. `prompt!` is just an easy way to get data from your user.
 
-> Sidenote about `prompt!`: it will ensure the user enters something that can be represented by the type you provide. If you entered `u32` instead of `String` for the second argument, it would fail unless they enter an unsigned 32 bit integer. However! the data in a submission must be a `String`, so we just pass in `String`
+All the data you're going to want sent back to you should be declared in the submission's data. By default it includes:
+* the numerical grade
+* a timestamp (timezone of the sender)
+* 2 lists of the passed and failed criterion
+
+Now we have a submission with an attached data structure that holds the data we want. Later on, all of our criteria will have access to all of this data.
+
+# Building the Batch of Criteria
+After we define the submission, we need to build a `Batch` from the `yaml` we just wrote. Here's how we do this
+
+```rust
+let mut batch = match yaml!("github.yml") {
+    Ok(text) => Batch::from_yaml(text),
+    Err(_) => panic!("couldn't read yaml data and build a batch")
+};
+```
+
+We're calling `match` (a Rust feature) on the `yaml!` macro. This macro loads yaml data from a file. If it's successful, we'll build a `Batch` from that data. Otherwise, we'll `panic!` (crash) with an error message.
+
+When you compile in release, the `yaml` data is embedded in the executable. This means that when you compile, if the yaml data is successfully parsed into a `Batch` when you compile, it's guaranteed to not crash when running it later.
 
 
-Now we have a submission with an attached data structure that holds the data we want. Later on, *all* of our criteria will have access to all of this data.
 
-Finally, we used `yaml!` to read in text from the `batch.yml` file we made a minute ago. We're using a [`match`](https://doc.rust-lang.org/stable/rust-by-example/flow_control/match.html) block, which is a Rust feature I won't go over here. It just deals with errors; if we were able to read from the file and build a `Batch`, return the batch. Otherwise, just crash.
-
-Now we have a submission with data, and a batch of criteria. There's just a few more steps to go.
 
 # Completing the Criteria
 At this point, we have a `Batch` that contains 4 criteria, the 4 that we wrote in `batch.yml`. But these criteria don't have an attached *test*. A criterion's test is simply a function that returns true or false if the criterion passed or not.

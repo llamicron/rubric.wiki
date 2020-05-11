@@ -1,6 +1,6 @@
 <!-- TODO: Add a submission server section -->
 
-Here's a complete example of a program using this library as of version 0.7.0. The specifics will no doubt change, but I'll try to keep this updated.
+Here's a complete example of a program using this library as of version 0.8.0. The specifics will no doubt change, but I'll try to keep this updated.
 
 There's an `examples/` directory in the [Github repository](https://github.com/llamicron/lab_grader/tree/master/examples), and those will work standalone. It also contains the [final version](https://github.com/llamicron/lab_grader/blob/master/examples/github_wiki.rs) of the program we're creating here.
 
@@ -38,7 +38,7 @@ $ cargo create [project-name]
 In your `Cargo.toml`, add the `lab_grader` dependency.
 ```toml
 [dependencies]
-lab_grader = "0.7" # or higher version, if available
+lab_grader = "0.8" # or higher version, if available
 ```
 
 You can run your grader with

@@ -1,6 +1,6 @@
 <!-- TODO: Add a submission server section -->
 
-Here's a complete example of a program using this library as of version 0.8.0. The specifics will no doubt change, but I'll try to keep this updated.
+Here's a complete example of a program using this library as of version 0.8.2. The specifics will no doubt change, but I'll try to keep this updated.
 
 There's an `examples/` directory in the [Github repository](https://github.com/llamicron/lab_grader/tree/master/examples), and those will work standalone. It also contains the [final version](https://github.com/llamicron/lab_grader/blob/master/examples/github_wiki.rs) of the program we're creating here.
 
@@ -38,7 +38,7 @@ $ cargo create [project-name]
 In your `Cargo.toml`, add the `lab_grader` dependency.
 ```toml
 [dependencies]
-lab_grader = "0.8" # or higher version, if available
+lab_grader = "0.8.2"
 ```
 
 You can run your grader with
@@ -312,20 +312,41 @@ Go ahead and run the program with `cargo run` and see what happens. If you don't
 > *Note:* I'm running on a unix-based system. If you're on windows, the "git installed" criterion will probably fail. I'm working on a cross-platform command runner that will solve this, otherwise it's an additional ~5 lines of code.
 
 # Submitting
-Once we grade, we can submit the submission. We can submit with a helper function from the `web` module.
+Once we grade, we can send the submission. We can submit with a helper function from the `web` module.
 ```rust
-let url = format!("http://0.0.0.0:8080/submit");
-if web::post_json(&url, &sub).is_ok() {
+let url = "http://0.0.0.0:8080/submit";
+if web::post_json(url, &sub).is_ok() {
   println!("Submission sent and recieved!");
 } else {
   println!("Submission could not be sent.");
 }
 ```
 
-This will post the submission in JSON format to the url you provide. This is intended to be used with the "submission server", which is built into this library. I won't go over how to run the server here, but it's pretty easy. It's only one line of code, but we'd have to go through command line arguments and this guide is already long enough. There's an [example submission server](https://github.com/llamicron/lab_grader/blob/master/examples/submission_server.rs) on Github.
+Here, we're submitting the submission, then printing a success or error message if the request succeeded or not. But where are we submitting to?
 
+## Starting the Server
+The submissions are meant to be sent to a "submission server", running on some server that you host. In this case, we're just going to run it locally to test, but you should set this up with a publicly accessible IP or address.
 
-## One last important thing
+Let's add a small block of code at the beginning of our `main()` function
+
+```rust
+fn main() {
+    // Get command line args as a vector
+    let args: Vec<String> = std::env::args().collect();
+
+    if args.len() == 2 && args[1] == "server" {
+        Submission::server(8080);
+    }
+
+    // ...
+}
+```
+
+This will run the submission server if you run the program with the `server` argument. Open two terminals and run one with the `server` arg to start the server, then run the grader in the other terminal. You should see some server output, and a `submission.csv` file should be created with a record of the submission.
+
+> Note: when running the submission server, you'll want to keep it running on your server after you log out. I like to use [nohup](https://linux.die.net/man/1/nohup) on linux servers to keep it running.
+
+# One last important thing
 When you're running your program, you're compiling in `debug` mode. When doing this, the grader reads the yaml data from the filesystem. However, when distributing the compiled executable to your users, you don't want to have to send that file with it. You probably want to keep it private as well.
 
 If you compile for `release` instead, it will embed the yaml file into the executable. The `release` executable is also *significantly* smaller than the debug executable, which is good when you want to send it to your users.
@@ -343,7 +364,7 @@ Take a look at the [`examples/`](https://github.com/llamicron/lab_grader/tree/ma
 cargo run --example [example name]
 ```
 
-The examples directory linked above also has the complete `main.rs` and `batch.yml` files we just made, except it's called `github_wiki.rs`.
+The examples directory linked above also has the complete `main.rs` and `batch.yml` files we just made, except it's called `github_wiki.rs` and `github.yml`.
 
 You can read more about this project here on the Github wiki, and read more [detailed documentation](https://docs.rs/lab_grader/) on docs.rs.
 

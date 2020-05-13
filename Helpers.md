@@ -78,7 +78,7 @@ assert!( web::site_responds(url) );
 This posts data in JSON format to the given URL. The parameter you pass in must implement the [`Serialize`](https://serde.rs/derive.html) trait from [`serde`](https://serde.rs/).
 
 ```rust
-let url = "https://postman-echo.com/post"
+let url = "https://postman-echo.com/post";
 
 // Submission is serializable
 let sub = Submission::new();
@@ -87,6 +87,33 @@ let result = web::post_json(url, &sub);
 
 assert!( result.is_ok() );
 ```
+
+
+### `post`
+This is just like `post_json`, except it posts arbitrary string data. It sets the `CONTENT_TYPE` header to be `text/plain`.
+
+```rust
+let url = "https://postman-echo.com/post";
+
+let data = "here's some data to post, wonder where it will go";
+
+let result = web::post(url, data);
+assert!( result.is_ok() );
+```
+
+
+### `get_ip`
+This retrieves the public IP of the machine. This makes a web request, so it may take more time than you would expect. Returns `None` if it couldn't be retrieved or doesn't exist.
+
+```rust
+let IpAddr = web::get_ip();
+
+assert!( IpAddr.is_some() );
+if let Some(ip) = IpAddr {
+    println!("My ip is: {}", ip);
+}
+```
+
 
 ***
 

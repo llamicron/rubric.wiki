@@ -6,7 +6,7 @@ There's an `examples/` directory in the [Github repository](https://github.com/l
 
 Also, this assumes you're a little familiar with Rust and have it installed, and are working on the nightly build. You can install it [here](https://www.rust-lang.org/tools/install), and you can switch to the nightly build with
 ```
-rustup default nightly
+$ rustup default nightly
 ```
 
 
@@ -108,7 +108,6 @@ criteria:
 Now we have our criteria, we can dive into Rust and make everything work.
 
 
-<!-- TODO: Split this -->
 # Building the Submission
 
 In the `main.rs` file, we need to put some important things to make sure the `lab_grader` crate is available. We already added it as a dependency in `Cargo.toml`.
@@ -145,7 +144,7 @@ All the data you're going to want sent back to you should be declared in the sub
 
 Now we have a submission with an attached data structure that holds the data we want. Later on, all of our criteria will have access to all of this data.
 
-# Building the Batch of Criteria
+# Building a Batch of Criteria
 After we define the submission, we need to build a `Batch` from the `yaml` we just wrote. Here's how we do this
 
 ```rust
@@ -219,13 +218,7 @@ use lab_grader::*;
 
 // Naming the data parameter "_" because we don't need it in this case
 fn confirm_git_installed(_: &TestData) -> bool {
-    let out = Command::new("sh")
-        .arg("-c")
-        .arg("git --version")
-        .output()
-        .expect("Couldn't run subcommand");
-
-    out.stdout.len() > 0
+    cli::Program::Git.version().is_some()
 }
 
 
@@ -308,8 +301,6 @@ Go ahead and run the program with `cargo run` and see what happens. If you don't
 
 ![Grading output](https://i.imgur.com/Ifdl0Cc.png)
 
-
-> *Note:* I'm running on a unix-based system. If you're on windows, the "git installed" criterion will probably fail. I'm working on a cross-platform command runner that will solve this, otherwise it's an additional ~5 lines of code.
 
 # Submitting
 Once we grade, we can send the submission. We can submit with a helper function from the `web` module.

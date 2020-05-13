@@ -47,13 +47,13 @@ All of these functions use the `blocking` feature of reqwest, meaning they'll bl
 ### `get`
 Makes a GET request to the given URL, returning a [`Result<Response>`](https://docs.rs/reqwest/0.10.4/reqwest/blocking/struct.Response.html).
 
-URL have to be valid or this will fail immediately.
+URL has to be valid or this will fail immediately.
 
 Be cautious when making web requests; they take quite a bit of time. Only use them when necessary.
 
 ```rust
 let url = "https://postman-echo.com/get";
-let result = web::get(&url);
+let result = web::get(url);
 
 assert!( result.is_ok() );
 

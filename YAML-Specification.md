@@ -21,6 +21,12 @@ criteria:
 name: Batch Name
 # Optional
 desc: A short description about your batch
+# Optional
+# This is just an extra check to make sure
+# all criteria add to the correct total
+# If they don't, it will print an error message when running.
+total: 25
+
 
 # Required
 # You need at least one criteria

@@ -186,20 +186,23 @@ Every tests function must have this signature. This way, every criterion's test 
 If you don't need any data in your test (like in the test we just wrote), we can name the parameter an underscore (`_`) to tell Rust that we're not going to use it.
 
 ## Attaching the Test
-We need to connect the dots between the function we wrote and the criteria we defined in `batch.yml`. To do this we call `batch.attach()`.
+We need to connect the dots between the function we wrote and the criteria we defined in `batch.yml`. To do this we call the `attach!` macro.
 
-`attach()` takes 2 parameters:
-1. a `stub` -  a string, which is the unique `stub` we gave each criterion. That's why these have to be unique.
-2. a function, wrapped in a `Box`. A `Box` is a special Rust type, and in this case it just allows us to bundle up our function and pass it around.
+`attach!` takes multiple parameters:
+1. `batch` - the batch containing the criteria to attach to
+2. `stub => func` -  a stub (string) pointing to a function name
 
 We attach the test we just wrote to the proper criterion like this
 ```rust
-batch.attach("git-installed", Box::new(confirm_git_installed));
+attach! {
+    batch,
+    "git-installed" => confirm_git_installed
+};
 ```
 
-Inside the `Box`, we put our function name. Notice that the function is not called (it's just `foo`, not `foo()`). We don't want to call the function *now* when we attach, we want to call the function when we grade the criteria. We just pass into the `Box` the name of the function, without parentheses.
+Anytime we write a new function to test a criterion, we need to attach it like we did with this one. We can put more than one attachments in the `attach!` call, separated by commas.
 
-Anytime we write a new function to test a criterion, we need to attach it like we did with this one.
+> Note: you can also attach functions individually with [`Batch.attach()`](https://docs.rs/lab_grader/0.8.2/lab_grader/batch/struct.Batch.html#method.attach) if you want to avoid using a macro, but the macro allows you to attach them all at once. But the method name rhymes, so it's fun.
 
 # Repeating the Process
 
@@ -272,10 +275,13 @@ fn main() {
         Err(_) => panic!("Something went wrong! Couldn't read yaml data and build a batch")
     };
 
-    batch.attach("git-installed", Box::new(confirm_git_installed));
-    batch.attach("git-init", Box::new(confirm_git_init));
-    batch.attach("commits", Box::new(confirm_enough_commits));
-    batch.attach("pushed", Box::new(confirm_repo_pushed));
+    attach! {
+        batch,
+        "git-installed" => confirm_git_installed,
+        "git-init" => confirm_git_init,
+        "commits" => confirm_enough_commits,
+        "pushed" => confirm_repo_pushed
+    }
 }
 ```
 

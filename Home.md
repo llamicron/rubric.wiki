@@ -19,11 +19,9 @@ If a term is formatted `like this`, that means it's represented in code as a str
 
 * Grader - The program you're writing when you define criteria. "Grader" may not be the best term for your use case, but it's how I use this library.
 
-* `Criterion` - a bit of clerical data, and a "test", which is just a function that returns true or false. The `Criterion`'s test is the heart of the application. It's a function that *you* write. `Criterion`s don't hold data about the environment they are running on (a `Submission` does), only information about itself. Data can be passed into the `Criterion`s test, but the criterion itself doesn't store it.
+* `Criterion` - a bit of clerical data, and a "test", which is just a function that returns true or false. The `Criterion`'s test is the heart of the application. It's a function that *you* write. Data can be passed into the `Criterion`s test, but the criterion itself doesn't store it.
 
-* `Criteria` - A collection of `Criterion`s. It's pretty much just a bundle that makes it much easier to manage many criteria. I wouldn't recommend interacting with individual `Criterion`s on their own.
-
-* `Batch` - a batch is basically just a wrapper around a `Criteria`, which itself is a list of `Criterion`s. This is the highest level of abstraction. You may want to run your tests in phases, or batches. Each `yaml` file that you define later on is a single batch. 1 `yaml` file = 1 `Batch`.
+* `Batch` - a batch is basically just a wrapper around a collection of criteria. This is the highest level of abstraction. You may want to run your tests in phases, or batches. Each `yaml` file that you define later on is a single batch. 1 `yaml` file = 1 `Batch`.
 
 * Submission Server - just a web server that accepts `Submission`s as json data, then writes them to a file. You can start this server in one function call, all you need is a machine to run it on.
 
@@ -39,13 +37,13 @@ As I said in the "Use Case" section, this was originally intended to grade TCMG 
 
 ## Process
 The general process for writing a grader is this
-1. Define your `Criteria` - You'll write all the details about each criteria in `yaml`; things like name and description, point value, etc.
+1. Define your criteria - You'll write all the details about each criteria in `yaml`; things like name and description, point value, etc.
 
-2. Build your `Criteria` - from within Rust, you'll load your `yaml` data into a `Batch`, then write a function for each criterion. You'll then "attach" each test where it belongs.
+2. Build a `Batch` - from within Rust, you'll load your `yaml` data into a `Batch`, then write a function for each criterion. You'll then "attach" each test where it belongs.
 
 3. Define a `Submission` - any data that would be needed inside any criterion is stored here, and all of this data is sent back to the submission server. That's why it's called a submission. Some examples of the data you might want are: users (students) name and ID, IP address of the client, various system information about the client, timestamp (this is built in), etc.
 
-4. Grade the `Submission` against the `Criteria` - this is done with one function call
+4. Grade the `Submission` against the `Batch` - this is done with one function call.
 
 5. Submit the `Submission` - this is done by POSTing the data (with the web helper module). Again, one function call.
 

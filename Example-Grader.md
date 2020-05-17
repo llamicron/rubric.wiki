@@ -1,6 +1,8 @@
 <!-- TODO: Add a submission server section -->
 
-Here's a complete example of a program using this library as of version 0.8.2. The specifics will no doubt change, but I'll try to keep this updated.
+Here's a complete example of a program using this library as of version 0.9.0. The specifics will no doubt change, but I'll try to keep this updated.
+
+> Update: I've made significant changes since I wrote this, so be sure you specifiy exactly version `0.9.0` in your `Cargo.toml`.
 
 There's an `examples/` directory in the [Github repository](https://github.com/llamicron/lab_grader/tree/master/examples), and those will work standalone. It also contains the [final version](https://github.com/llamicron/lab_grader/blob/master/examples/github_wiki.rs) of the program we're creating here.
 
@@ -38,7 +40,7 @@ $ cargo create [project-name]
 In your `Cargo.toml`, add the `lab_grader` dependency.
 ```toml
 [dependencies]
-lab_grader = "0.8.2"
+lab_grader = "0.9.0"
 ```
 
 You can run your grader with
@@ -252,7 +254,7 @@ fn confirm_enough_commits(_: &TestData) -> bool {
 }
 
 
-// We do need the data this time, so we'll name it
+// We do need the data **this** time, so we'll name it
 fn confirm_repo_pushed(data: &TestData) -> bool {
     // Format the url to check
     let url = format!("https://github.com/{}/{}/", data["gh_name"], data["repo"]);
